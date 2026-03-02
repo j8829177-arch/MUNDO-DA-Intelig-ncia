@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Biblioteca Inteligente Pro</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial, Helvetica, sans-serif;
+    background:#111;
+    color:white;
+    transition:0.3s;
+}
+
+header{
+    background:#8b0000;
+    padding:20px;
+    text-align:center;
+    font-size:22px;
+    font-weight:bold;
+}
+
+nav{
+    display:flex;
+    justify-content:center;
+    gap:10px;
+    background:#1c1c1c;
+    padding:10px;
+    flex-wrap:wrap;
+}
+
+nav button{
+    background:#8b0000;
+    border:none;
+    color:white;
+    padding:10px 15px;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+nav button:hover{
+    opacity:0.8;
+}
+
+.section{
+    display:none;
+    padding:20px;
+    max-width:900px;
+    margin:auto;
+}
+
+input, textarea{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+    border-radius:8px;
+    border:none;
+}
+
+.book{
+    background:#1c1c1c;
+    padding:15px;
+    margin:10px 0;
+    border-radius:10px;
+    cursor:pointer;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.book:hover{
+    background:#8b0000;
+}
+
+.deleteBtn{
+    background:black;
+    padding:5px 10px;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+.page-controls{
+    margin-top:15px;
+}
+
+.letters{
+    display:flex;
+    flex-wrap:wrap;
+    gap:5px;
+    margin-top:10px;
+}
+
+.letter{
+    background:#8b0000;
+    padding:8px;
+    width:30px;
+    text-align:center;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+.readerBox{
+    background:#1c1c1c;
+    padding:20px;
+    border-radius:12px;
+    min-height:150px;
+    margin-top:15px;
+}
+
+.light{
+    background:#f2f2f2;
+    color:black;
+}
+
+.light header{
+    background:#444;
+}
+
+.light nav{
+    background:#ddd;
+}
+
+.light .book{
+    background:#ccc;
+}
+</style>
+</head>
+<body>
+
+<header>📚 Biblioteca Inteligente PRO</header>
+
+<nav>
+<button onclick="mostrar('ler')">📖 Ler</button>
+<button onclick="mostrar('criar')">✍️ Criar</button>
+<button onclick="toggleModo()">🌙 Modo Claro/Escuro</button>
+</nav>
+
+<!-- LER -->
+<div id="ler" class="section">
+<h2>Biblioteca</h2>
+
+<input type="text" placeholder="Buscar livro..." oninput="buscarLivro(this.value)">
+
+<div id="listaLivros"></div>
+
+<div id="leitor" style="display:none;">
+<h2 id="tituloLeitura"></h2>
+<div id="conteudoLeitura" class="readerBox"></div>
+
+<div class="page-controls">
+<button onclick="paginaAnterior()">⬅ Página</button>
+<button onclick="proximaPagina()">Página ➡</button>
+</div>
+</div>
+</div>
+
+<!-- CRIAR -->
+<div id="criar" class="section">
+<h2>Criar Livro</h2>
+
+<input type="text" id="titulo" placeholder="Título do livro">
+<textarea id="paginaTexto" rows="5" placeholder="Escreva a página..."></textarea>
+
+<button onclick="adicionarPagina()">➕ Adicionar Página</button>
+<button onclick="salvarLivro()">💾 Salvar Livro</button>
+
+<h3>Páginas Criadas:</h3>
+<div id="previewPaginas"></div>
+
+<h3>Sistema A-Z</h3>
+<div class="letters" id="letras"></div>
+</div>
+
+<script>
+let livros = JSON.parse(localStorage.getItem("biblioteca")) || [];
+let paginasTemp = [];
+let livroAtual = null;
+let paginaAtual = 0;
+
+function mostrar(secao){
+    document.querySelectorAll('.section').forEach(s=>s.style.display="none");
+    document.getElementById(secao).style.display="block";
+}
+mostrar("ler");
+
+function adicionarPagina(){
+    let texto=document.getElementById("paginaTexto").value;
+    if(texto==="") return alert("Escreva algo!");
+    paginasTemp.push(texto);
+    document.getElementById("paginaTexto").value="";
+    atualizarPreview();
+}
+
+function atualizarPreview(){
+    let div=document.getElementById("previewPaginas");
+    div.innerHTML="";
+    paginasTemp.forEach((p,i)=>{
+        div.innerHTML+=`<p>Página ${i+1}</p>`;
+    });
+}
+
+function salvarLivro(){
+    let titulo=document.getElementById("titulo").value;
+    if(titulo===""||paginasTemp.length===0) return alert("Complete tudo!");
+
+    livros.push({titulo:titulo,paginas:[...paginasTemp]});
+    localStorage.setItem("biblioteca",JSON.stringify(livros));
+
+    paginasTemp=[];
+    document.getElementById("titulo").value="";
+    atualizarPreview();
+    atualizarLista();
+    alert("Livro salvo!");
+}
+
+function atualizarLista(){
+    let lista=document.getElementById("listaLivros");
+    lista.innerHTML="";
+    livros.forEach((livro,i)=>{
+        let div=document.createElement("div");
+        div.className="book";
+
+        div.innerHTML=`
+            <span onclick="abrirLivro(${i})">${livro.titulo}</span>
+            <span class="deleteBtn" onclick="apagarLivro(${i})">❌</span>
+        `;
+        lista.appendChild(div);
+    });
+}
+
+function apagarLivro(i){
+    if(confirm("Apagar livro?")){
+        livros.splice(i,1);
+        localStorage.setItem("biblioteca",JSON.stringify(livros));
+        atualizarLista();
+        document.getElementById("leitor").style.display="none";
+    }
+}
+
+function abrirLivro(i){
+    livroAtual=i;
+    paginaAtual=0;
+    document.getElementById("leitor").style.display="block";
+    mostrarPagina();
+}
+
+function mostrarPagina(){
+    document.getElementById("tituloLeitura").innerText=livros[livroAtual].titulo;
+    document.getElementById("conteudoLeitura").innerHTML=
+    livros[livroAtual].paginas[paginaAtual].replace(/\n/g,"<br>");
+}
+
+function proximaPagina(){
+    if(paginaAtual<livros[livroAtual].paginas.length-1){
+        paginaAtual++;
+        mostrarPagina();
+    }
+}
+
+function paginaAnterior(){
+    if(paginaAtual>0){
+        paginaAtual--;
+        mostrarPagina();
+    }
+}
+
+function buscarLivro(texto){
+    texto=texto.toLowerCase();
+    document.querySelectorAll(".book").forEach(book=>{
+        book.style.display=
+        book.innerText.toLowerCase().includes(texto)?"flex":"none";
+    });
+}
+
+function toggleModo(){
+    document.body.classList.toggle("light");
+}
+
+/* Sistema A-Z */
+let letrasDiv=document.getElementById("letras");
+for(let i=65;i<=90;i++){
+    let letra=String.fromCharCode(i);
+    let span=document.createElement("div");
+    span.className="letter";
+    span.innerText=letra;
+    span.onclick=()=>{
+        document.getElementById("paginaTexto").value+=letra;
+    };
+    letrasDiv.appendChild(span);
+}
+
+atualizarLista();
+</script>
+
+</body>
+</html>
